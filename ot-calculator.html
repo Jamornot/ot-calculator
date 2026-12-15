@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#16324a" />
+<link rel="icon" href="data:," />
+<title>OT Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f4f1ea;
+    --surface:#ffffff;
+    --surface2:#ece8de;
+    --ink:#1c2321;
+    --muted:#5c6660;
+    --line:#d8d2c4;
+    --navy:#16324a;
+    --navy-ink:#ffffff;
+    --accent:#c47a12;
+    --accent-soft:#f7e8cf;
+    --green:#1d7a4f;
+    --red:#b3261e;
+    --input-bg:#fffdf7;
+    --shadow:0 1px 3px rgba(22,50,74,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101417;
+      --surface:#1a1f24;
+      --surface2:#232a30;
+      --ink:#eef1ee;
+      --muted:#9aa5a0;
+      --line:#333d44;
+      --navy:#0f2436;
+      --accent:#e0a63e;
+      --accent-soft:#3a2f18;
+      --input-bg:#141a1f;
+      --shadow:0 1px 3px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;padding-bottom:118px}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 8px}
+  h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin:0 0 14px}
+  .card h2{font-size:17px;margin:0 0 2px;font-weight:700}
+  .card .hint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+  .money-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){.money-grid{grid-template-columns:1fr 1fr}}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .field .row{display:flex;align-items:center;gap:6px}
+  .field .prefix{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:15px}
+  input[type="number"]{width:100%;min-height:48px;font-size:17px;font-family:"IBM Plex Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink)}
+  input[type="number"]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .hourly{background:var(--navy);color:var(--navy-ink);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+  .hourly .lbl{font-size:13px;opacity:.85;font-weight:600}
+  .hourly .val{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:600;white-space:nowrap}
+  .hourly .formula{font-size:12px;opacity:.7}
+  /* OT rows */
+  .ot-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .ot-row:last-child{border-bottom:none}
+  .ot-info{flex:1;min-width:0}
+  .ot-name{font-weight:600;font-size:15.5px;line-height:1.25}
+  .ot-desc{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .ot-amt{font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--muted);min-width:86px;text-align:right;line-height:1.35}
+  .ot-amt.has{color:var(--ink);font-weight:600}
+  .ot-amt .after{display:block;font-size:11.5px;font-weight:500;color:var(--muted);white-space:nowrap}
+  .ot-amt .after b{color:var(--ink);font-weight:600}
+  .stepper{display:flex;align-items:center;gap:0;flex-shrink:0}
+  .stepper button{width:44px;height:44px;font-size:22px;line-height:1;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .stepper button:first-child{border-radius:10px 0 0 10px}
+  .stepper button:last-child{border-radius:0 10px 10px 0}
+  .stepper button:active{background:var(--accent-soft)}
+  .stepper input{width:52px;height:44px;text-align:center;border-left:none;border-right:none;border-radius:0;font-size:16px;padding:4px 2px}
+  .group-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:14px 0 2px}
+  .group-label:first-of-type{margin-top:2px}
+  /* breakdown */
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  table td,table th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  table td.num,table th.num{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  table th{font-size:12px;letter-spacing:.02em;color:var(--muted);font-weight:700;line-height:1.3}
+  table th.num{white-space:normal}
+  table tr.total td{font-weight:700;font-size:15px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);background:var(--surface2)}
+  table tr.subtotal td{font-weight:700;border-top:1.5px solid var(--ink)}
+  table tr.grand td{font-weight:800;font-size:16.5px;background:var(--accent-soft);border:none;padding:10px 6px}
+  table tr.section td{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);background:var(--surface2);padding:8px 6px 5px;border-bottom:1px solid var(--line)}
+  table td.after-col{color:var(--muted)}
+  table tr.total td.after-col,table tr.grand td.after-col{color:inherit}
+  @media (max-width:520px){
+    table{font-size:13px}
+    table td,table th{padding:6px 3px}
+    table td.num,table th.num{font-size:12.5px}
+    .count-col{display:none}
+  }
+  .muted{color:var(--muted)} .small{font-size:13px}
+  details{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 16px;margin:0 0 14px;box-shadow:var(--shadow)}
+  summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0;min-height:48px;display:flex;align-items:center}
+  details .inner{padding-bottom:16px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  button.action{flex:1;min-width:150px;min-height:50px;border-radius:12px;border:none;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:10px 14px}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)!important}
+  .btns button:active{opacity:.85}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:108px;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  /* sticky summary */
+  .sticky{position:fixed;left:0;right:0;bottom:0;background:var(--navy);color:#fff;z-index:50;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+  .sticky .in{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sticky .net .lbl{font-size:12px;opacity:.8;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .sticky .net .val{font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:600;line-height:1.1}
+  .sticky .mini{text-align:right;font-size:13px;line-height:1.5;font-family:"IBM Plex Mono",monospace}
+  .sticky .mini span{opacity:.75;font-family:"Barlow",sans-serif}
+  .install{background:var(--surface2);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 14px}
+  .install b{font-weight:700}
+  .install ol{margin:6px 0 0;padding-left:20px}
+  .install li{margin:3px 0}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:4px 8px 10px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Work out this month's pay</h1>
+  <p class="sub">Put in your basic pay and how many of each OT you did. Everything adds up as you type — no login, nothing leaves your phone.</p>
+
+  <!-- BASIC -->
+  <section class="card" aria-label="Basic pay">
+    <h2>Your basic pay</h2>
+    <p class="hint">Your own basic — everyone's is different, so use yours, not your colleague's.</p>
+    <div class="field">
+      <label for="basic">Monthly basic pay</label>
+      <div class="row"><span class="prefix">$</span><input type="number" id="basic" inputmode="decimal" min="0" step="1" value="1847" /></div>
+    </div>
+    <div class="hourly">
+      <div><div class="lbl">Your hourly rate</div><div class="formula">Basic × 12 ÷ (44 × 52)</div></div>
+      <div class="val" id="hourlyOut">$9.69</div>
+    </div>
+  </section>
+
+  <!-- OT COUNTS -->
+  <section class="card" aria-label="OT counts">
+    <h2>Shifts &amp; OT this month</h2>
+    <p class="hint">Tap + / − or type the number. Once a line has a count, the $ it earns you shows beside it — before CPF, with the after-CPF value underneath. Normal shifts are counted here for their premiums, but they are <b>not</b> counted as OT in the Breakdown.</p>
+    <div id="otGroups"></div>
+
+    <div class="group-label">Course</div>
+    <div class="ot-row">
+      <div class="ot-info">
+        <div class="ot-name">Ad-hoc course @ admin building</div>
+        <div class="ot-desc">Type total hours attended (e.g. 2 for a 2-hour course). Paid at 1.5×. Meal if over 1.5 hrs, transport if over 0.5 hrs.</div>
+      </div>
+      <div class="ot-amt" id="amt-course"></div>
+      <div class="field" style="width:92px;flex-shrink:0">
+        <input type="number" id="courseHours" inputmode="decimal" min="0" step="0.5" value="0" aria-label="Course hours" />
+      </div>
+    </div>
+  </section>
+
+  <!-- FIXED PAY -->
+  <section class="card" aria-label="Fixed pay and allowances">
+    <h2>Fixed pay &amp; allowances</h2>
+    <p class="hint">These are pre-filled from the usual amounts. Change any that are different for you. Fixed pay &amp; allowances are <b>not</b> OT — they are added to total salary separately, outside Total OT. MRR2 allowance ($30 each) is only for MRR2 — Afternoon, MRR2 — Rest day, and MRR2/3. R2/3 gets $0.</p>
+    <div class="money-grid">
+      <div class="field"><label for="f-shift">Shift Allowance</label><div class="row"><span class="prefix">$</span><input type="number" id="f-shift" inputmode="decimal" min="0" value="442" /></div></div>
+      <div class="field"><label for="f-art">ART lvl 2</label><div class="row"><span class="prefix">$</span><input type="number" id="f-art" inputmode="decimal" min="0" value="180" /></div></div>
+      <div class="field"><label for="f-diploma">Diploma</label><div class="row"><span class="prefix">$</span><input type="number" id="f-diploma" inputmode="decimal" min="0" value="100" /></div></div>
+      <div class="field"><label for="f-job">Job Enrichment</label><div class="row"><span class="prefix">$</span><input type="number" id="f-job" inputmode="decimal" min="0" value="170" /></div></div>
+      <div class="field"><label for="f-bev">Beverage Allowance</label><div class="row"><span class="prefix">$</span><input type="number" id="f-bev" inputmode="decimal" min="0" value="15" /></div></div>
+      <div class="field"><label for="f-bonus">Monthly Fixed Bonus</label><div class="row"><span class="prefix">$</span><input type="number" id="f-bonus" inputmode="decimal" min="0" value="134" /></div></div>
+      <div class="field"><label for="f-adhoc">Ad-hoc Bonus</label><div class="row"><span class="prefix">$</span><input type="number" id="f-adhoc" inputmode="decimal" min="0" value="0" /></div></div>
+      <div class="field"><label>MRR2 allowance (auto)</label><div class="row"><span class="prefix">$</span><input type="number" id="f-mrr2auto" readonly tabindex="-1" value="0" /></div></div>
+    </div>
+  </section>
+
+  <!-- DEDUCTIONS -->
+  <section class="card" aria-label="Deductions">
+    <h2>Deductions</h2>
+    <p class="hint">CPF is worked out for you at 20% of total salary, rounded down. Change CDAC / union if yours is different.</p>
+    <div class="money-grid">
+      <div class="field"><label for="d-cdac">CDAC</label><div class="row"><span class="prefix">$</span><input type="number" id="d-cdac" inputmode="decimal" min="0" value="177" /></div></div>
+      <div class="field"><label for="d-union">Union</label><div class="row"><span class="prefix">$</span><input type="number" id="d-union" inputmode="decimal" min="0" value="3" /></div></div>
+      <div class="field"><label>CPF (auto, 20%)</label><div class="row"><span class="prefix">$</span><input type="number" id="d-cpf" readonly tabindex="-1" value="0" /></div></div>
+    </div>
+  </section>
+
+  <!-- BREAKDOWN -->
+  <section class="card" aria-label="Breakdown">
+    <h2>Breakdown</h2>
+    <p class="hint">Same maths as the Excel sheet. <b>Before CPF</b> is the gross amount. <b>After CPF</b> is what is left of that item after 20% CPF (× 0.8). Transport has no CPF, so both columns are the same for it. <b>Total OT is OT only</b> — normal-shift premiums and fixed pay &amp; allowances are listed in their own sections below it and are not counted in Total OT. They still count towards total salary. In “Total &amp; deductions”, each column adds down to the Net in that column — CPF is only deducted in the After CPF column. Item after-CPF values are 80% of the item; the exact CPF on total salary is rounded down to whole dollars, so they may differ by a few cents.</p>
+    <table>
+      <thead><tr><th>Item</th><th class="num count-col">Hours / count</th><th class="num">Before CPF</th><th class="num">After CPF</th></tr></thead>
+      <tbody id="breakdownBody"></tbody>
+    </table>
+  </section>
+
+  <div class="btns">
+    <button class="action btn-primary" id="copyBtn" type="button">Copy summary</button>
+    <button class="action btn-ghost" id="resetBtn" type="button">Reset all counts</button>
+  </div>
+
+  <details>
+    <summary>Rates — change only if yours differ</summary>
+    <div class="inner">
+      <p class="hint" style="margin-top:0">Standard rates from the sheet.</p>
+      <div class="money-grid">
+        <div class="field"><label for="r-aft">Afternoon (AFT) premium</label><div class="row"><span class="prefix">$</span><input type="number" id="r-aft" inputmode="decimal" min="0" value="40" /></div></div>
+        <div class="field"><label for="r-mn">Midnight (MN) premium</label><div class="row"><span class="prefix">$</span><input type="number" id="r-mn" inputmode="decimal" min="0" value="50" /></div></div>
+        <div class="field"><label for="r-meal">Meal (each)</label><div class="row"><span class="prefix">$</span><input type="number" id="r-meal" inputmode="decimal" min="0" value="15" /></div></div>
+        <div class="field"><label for="r-trans">Transport (each)</label><div class="row"><span class="prefix">$</span><input type="number" id="r-trans" inputmode="decimal" min="0" value="20" /></div></div>
+        <div class="field"><label for="r-mrr2">MRR2 allowance (each)</label><div class="row"><span class="prefix">$</span><input type="number" id="r-mrr2" inputmode="decimal" min="0" value="30" /></div></div>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">OT multipliers are fixed: 1.1×, 1.5×, 2× and 2.2× of your hourly rate.</p>
+    </div>
+  </details>
+
+  <div class="install">
+    <b>Use it like an app — free, no store needed</b>
+    <p style="margin:6px 0 0">iPhone can't install Android APK files, so this page is the way around it. It works on both iPhone and Android from this one link:</p>
+    <ol>
+      <li><b>iPhone:</b> open in Safari → Share → <b>Add to Home Screen</b></li>
+      <li><b>Android:</b> open in Chrome → ⋮ menu → <b>Add to Home screen</b></li>
+    </ol>
+    <p style="margin:6px 0 0">Share this page's link with your colleagues — up to 30–40 people can use it at the same time, each with their own numbers on their own phone.</p>
+  </div>
+
+  <footer>Estimate only — your official payslip is the final figure. Check CDAC against your actual payslip.</footer>
+</div>
+
+<div class="sticky" aria-live="polite">
+  <div class="in">
+    <div class="net"><div class="lbl">Net salary</div><div class="val" id="netOut">$0</div></div>
+    <div class="mini">
+      <div><span>Total salary&nbsp;</span><b id="grossOut">$0</b></div>
+      <div><span>Total OT&nbsp;</span><b id="otOut">$0</b></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  // Coefficients copied exactly from OT_excel.xlsx:
+  // h11 = hours at 1.1x, h15 = 1.5x, h20 = 2x, h22 = 2.2x,
+  // aft = afternoon premium count, mn = midnight premium count,
+  // meal / trans = counts. mrr2 = also earns the flat MRR2 allowance.
+  var ROWS = [
+    {group:"Normal shifts this month", id:"shift1", name:"Shift 1 — Midnight", desc:"Midnight premium ×1", mn:1},
+    {group:"Normal shifts this month", id:"shift2", name:"Shift 2 — Morning", desc:"Normal shift, no extra pay — for your own count", record:true},
+    {group:"Normal shifts this month", id:"shift3", name:"Shift 3 — Afternoon", desc:"Afternoon premium ×1", aft:1},
+
+    {group:"OT on work days", id:"3a", name:"3A — Come in early", desc:"2× · 4 hrs + afternoon premium + meal + transport", h20:4, aft:1, meal:1, trans:1},
+    {group:"OT on work days", id:"34h", name:"3/4h — Stay back", desc:"1.5× · 4 hrs + afternoon premium + meal + transport", h15:4, aft:1, meal:1, trans:1},
+    {group:"OT on work days", id:"4h", name:"4h — Come in 12pm", desc:"1.5× · 4 hrs + meal + transport", h15:4, meal:1, trans:1},
+    {group:"OT on work days", id:"jackam", name:"2/4hrO — Jackpot morning", desc:"1.5× · 4 hrs + 2× · 4 hrs + 2 meals + transport", h15:4, h20:4, meal:2, trans:1},
+    {group:"OT on work days", id:"jackmn", name:"4hO/1 — Jackpot midnight", desc:"2× · 8 hrs + midnight premium + 2 meals + transport", h20:8, mn:1, meal:2, trans:1},
+    {group:"OT on work days", id:"mrr2pm", name:"MRR2 — Afternoon", desc:"1.5× · 4 hrs + 2× · 4 hrs + 2 meals + transport + MRR2 allowance", h15:4, h20:4, meal:2, trans:1, mrr2:true},
+
+    {group:"OT on rest days", id:"mrr2r", name:"MRR2 — Rest day", desc:"2.2× · 8 hrs + meal + 2× transport + MRR2 allowance", h22:8, meal:1, trans:2, mrr2:true},
+    {group:"OT on rest days", id:"r1", name:"R1", desc:"2.2× · 8 hrs + midnight premium + meal + 2× transport", h22:8, mn:1, meal:1, trans:2},
+    {group:"OT on rest days", id:"r2", name:"R2", desc:"2.2× · 8 hrs + meal + 2× transport", h22:8, meal:1, trans:2},
+    {group:"OT on rest days", id:"3ar1", name:"3A/R1", desc:"2× · 4 hrs + 2.2× · 8 hrs + afternoon & midnight premiums + 2 meals + 3× transport", h20:4, h22:8, aft:1, mn:1, meal:2, trans:3},
+    {group:"OT on rest days", id:"mrr23", name:"MRR2/3", desc:"2× · 4 hrs + 2.2× · 8 hrs + afternoon premium + 2 meals + 2× transport + MRR2 allowance", h20:4, h22:8, aft:1, meal:2, trans:2, mrr2:true},
+    {group:"OT on rest days", id:"r23", name:"R2/3", desc:"2× · 4 hrs + 2.2× · 8 hrs + afternoon premium + 2 meals + 2× transport — no MRR2 allowance (that is the difference from MRR2/3)", h20:4, h22:8, aft:1, meal:2, trans:2},
+
+    {group:"Public holiday (PH)", id:"phoff", name:"PH — Not working", desc:"1.1× · 8 hrs. First 5 PH: no count needed", h11:8},
+    {group:"Public holiday (PH)", id:"phwork", name:"PH — Working", desc:"1.1× · 8 hrs + meal", h11:8, meal:1},
+    {group:"Public holiday (PH)", id:"ph34", name:"3/4h or 3A on PH", desc:"2× · 4 hrs + afternoon premium + meal + transport", h20:4, aft:1, meal:1, trans:1},
+    {group:"Public holiday (PH)", id:"ph24", name:"2/4hrO on PH", desc:"2× · 8 hrs + 2 meals + transport", h20:8, meal:2, trans:1},
+    {group:"Public holiday (PH)", id:"ph41", name:"4hrO/1 on PH", desc:"2× · 8 hrs + midnight premium + 2 meals + transport", h20:8, mn:1, meal:2, trans:1},
+
+    {group:"Annual leave (deducts premium)", id:"al1", name:"AL on Shift 1", desc:"Minus 1 midnight premium", mn:-1},
+    {group:"Annual leave (deducts premium)", id:"al2", name:"AL on Shift 2", desc:"No deduction — for your own count", record:true},
+    {group:"Annual leave (deducts premium)", id:"al3", name:"AL on Shift 3", desc:"Minus 1 afternoon premium", aft:-1}
+  ];
+
+  var groupsEl = document.getElementById('otGroups');
+  var lastGroup = null;
+  ROWS.forEach(function(r){
+    if(r.group !== lastGroup){
+      var gl = document.createElement('div');
+      gl.className = 'group-label'; gl.textContent = r.group;
+      groupsEl.appendChild(gl); lastGroup = r.group;
+    }
+    var row = document.createElement('div'); row.className = 'ot-row';
+    row.innerHTML =
+      '<div class="ot-info"><div class="ot-name"></div><div class="ot-desc"></div></div>' +
+      '<div class="ot-amt" id="amt-' + r.id + '"></div>' +
+      '<div class="stepper">' +
+        '<button type="button" data-step="-1" data-for="' + r.id + '" aria-label="Minus">−</button>' +
+        '<input type="number" id="c-' + r.id + '" inputmode="numeric" min="0" step="1" value="0" aria-label="' + r.name + ' count" />' +
+        '<button type="button" data-step="1" data-for="' + r.id + '" aria-label="Plus">+</button>' +
+      '</div>';
+    row.querySelector('.ot-name').textContent = r.name;
+    row.querySelector('.ot-desc').textContent = r.desc;
+    groupsEl.appendChild(row);
+  });
+
+  function num(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+  function money(n){ var neg = n < 0; var s = Math.abs(n).toLocaleString('en-SG',{minimumFractionDigits:2, maximumFractionDigits:2}); return (neg ? '-$' : '$') + s; }
+  function money0(n){ var neg = n < 0; var s = Math.abs(Math.round(n)).toLocaleString('en-SG'); return (neg ? '-$' : '$') + s; }
+
+  var lastCalc = null;
+
+  function calc(){
+    var basic = Math.max(0, num('basic'));
+    var hourly = basic * 12 / (44 * 52);
+    var rAft = num('r-aft'), rMn = num('r-mn'), rMeal = num('r-meal'), rTrans = num('r-trans'), rMrr2 = num('r-mrr2');
+
+    // aft/mn are split: normal-shift + AL premiums are NOT OT; OT/PH premiums are OT.
+    var H = {h11:0, h15:0, h20:0, h22:0, aft:0, mn:0, meal:0, trans:0, mrr2count:0,
+             aftNormal:0, mnNormal:0, aftOT:0, mnOT:0};
+    var perRow = {};
+    ROWS.forEach(function(r){
+      var c = Math.max(0, Math.floor(num('c-' + r.id)));
+      var isNormal = (r.group === "Normal shifts this month" || r.group === "Annual leave (deducts premium)");
+      var t = {h11:(r.h11||0)*c, h15:(r.h15||0)*c, h20:(r.h20||0)*c, h22:(r.h22||0)*c,
+               aft:(r.aft||0)*c, mn:(r.mn||0)*c, meal:(r.meal||0)*c, trans:(r.trans||0)*c, isNormal:isNormal};
+      // t.pay is the CPF-able pay for this row (excludes transport, which has no CPF)
+      t.pay = t.h11*hourly*1.1 + t.h15*hourly*1.5 + t.h20*hourly*2 + t.h22*hourly*2.2
+            + t.aft*rAft + t.mn*rMn + t.meal*rMeal + (r.mrr2 ? c*rMrr2 : 0);
+      t.transPay = t.trans*rTrans;
+      t.afterCpf = t.pay * 0.8 + t.transPay;
+      perRow[r.id] = t;
+      H.h11+=t.h11; H.h15+=t.h15; H.h20+=t.h20; H.h22+=t.h22; H.aft+=t.aft; H.mn+=t.mn; H.meal+=t.meal; H.trans+=t.trans;
+      if(isNormal){ H.aftNormal+=t.aft; H.mnNormal+=t.mn; } else { H.aftOT+=t.aft; H.mnOT+=t.mn; }
+      // MRR2 allowance only: MRR2 — Afternoon (mrr2pm), MRR2 — Rest day (mrr2r), MRR2/3 (mrr23). R2/3 has no mrr2 flag.
+      if(r.mrr2) H.mrr2count += c;
+    });
+
+    // Course — exactly as the sheet: 1.5x per hour; meal flag / transport flag are single, not per hour
+    var courseHrs = Math.max(0, num('courseHours'));
+    var courseMeal = courseHrs <= 1.5 ? 0 : 1;
+    var courseTrans = courseHrs <= 0.5 ? 0 : 1;
+    var coursePay = courseHrs*hourly*1.5 + courseMeal*rMeal;
+    var courseTransPay = courseTrans*rTrans;
+    H.h15 += courseHrs; H.meal += courseMeal; H.trans += courseTrans;
+
+    var p11 = H.h11*hourly*1.1, p15 = H.h15*hourly*1.5, p20 = H.h20*hourly*2, p22 = H.h22*hourly*2.2;
+    var pAft = H.aft*rAft, pMn = H.mn*rMn, pMeal = H.meal*rMeal, pTrans = H.trans*rTrans;
+    var pAftNormal = H.aftNormal*rAft, pMnNormal = H.mnNormal*rMn;
+    var pAftOT = H.aftOT*rAft, pMnOT = H.mnOT*rMn;
+    var normalPremiums = pAftNormal + pMnNormal; // normal shifts + AL deductions — NOT OT
+    // Total OT = OT hours + OT premiums + meal only. Excludes normal-shift premiums,
+    // fixed pay & allowances, MRR2 allowance, basic and transport.
+    var totalOT = p11 + p15 + p20 + p22 + pAftOT + pMnOT + pMeal;
+    var totalOTAfter = totalOT * 0.8;
+    var mrr2Pay = H.mrr2count * rMrr2;
+
+    var fShift=num('f-shift'), fArt=num('f-art'), fDip=num('f-diploma'), fJob=num('f-job'),
+        fBev=num('f-bev'), fBonus=num('f-bonus'), fAdhoc=num('f-adhoc');
+    var fixedTotal = fShift + fArt + fDip + fJob + fBev + fBonus + fAdhoc; // NOT OT
+    var totalSalary = basic + totalOT + normalPremiums + fixedTotal + mrr2Pay;
+
+    var cdac = num('d-cdac'), union = num('d-union');
+    var cpf = Math.floor(totalSalary * 0.2); // ROUNDDOWN(...,0) as in sheet
+    var totalSalaryAfter = totalSalary - cpf;
+    var netBeforeCpf = totalSalary - cdac - union + pTrans;
+    var net = totalSalary - cdac - cpf + pTrans - union;
+    function after(v){ return v * 0.8; }
+
+    // per-row amounts — before CPF, with after-CPF underneath
+    ROWS.forEach(function(r){
+      var el = document.getElementById('amt-' + r.id);
+      var t = perRow[r.id];
+      var total = t.pay + t.transPay;
+      if(total === 0){ el.innerHTML = ''; }
+      else {
+        el.innerHTML = '';
+        var b = document.createElement('span'); b.textContent = money(total);
+        var a = document.createElement('span'); a.className = 'after';
+        a.innerHTML = 'after CPF ';
+        var ab = document.createElement('b'); ab.textContent = money(t.afterCpf);
+        a.appendChild(ab);
+        el.appendChild(b); el.appendChild(a);
+      }
+      el.classList.toggle('has', total !== 0);
+    });
+    var cEl = document.getElementById('amt-course');
+    var cTotal = coursePay + courseTransPay;
+    var cAfter = coursePay * 0.8 + courseTransPay;
+    if(cTotal === 0){ cEl.innerHTML = ''; }
+    else {
+      cEl.innerHTML = '';
+      var cb = document.createElement('span'); cb.textContent = money(cTotal);
+      var ca = document.createElement('span'); ca.className = 'after';
+      ca.innerHTML = 'after CPF ';
+      var cab = document.createElement('b'); cab.textContent = money(cAfter);
+      ca.appendChild(cab);
+      cEl.appendChild(cb); cEl.appendChild(ca);
+    }
+    cEl.classList.toggle('has', cTotal !== 0);
+
+    document.getElementById('hourlyOut').textContent = '$' + hourly.toFixed(2);
+    document.getElementById('f-mrr2auto').value = Math.round(mrr2Pay);
+    document.getElementById('d-cpf').value = cpf;
+
+    // Lines: [label, count, beforeCPF, afterCPF, type]
+    // type: 'section' | 'total' | 'subtotal' | 'grand' | '' ; afterCPF null = same in both columns handled by caller
+    var lines = [
+      ['OT pay — counted in Total OT', '', null, null, 'section'],
+      ['1.1× OT', H.h11.toFixed(1) + ' hrs', p11, after(p11)],
+      ['1.5× OT', H.h15.toFixed(1) + ' hrs', p15, after(p15)],
+      ['2× OT', H.h20.toFixed(1) + ' hrs', p20, after(p20)],
+      ['2.2× OT', H.h22.toFixed(1) + ' hrs', p22, after(p22)],
+      ['Afternoon premium — OT only', H.aftOT + ' × ' + money0(rAft), pAftOT, after(pAftOT)],
+      ['Midnight premium — OT only', H.mnOT + ' × ' + money0(rMn), pMnOT, after(pMnOT)],
+      ['Meal', H.meal + ' × ' + money0(rMeal), pMeal, after(pMeal)],
+      ['Total OT', '', totalOT, totalOTAfter, 'subtotal'],
+      ['MRR2 allowance — OT, not in Total OT', H.mrr2count + ' × ' + money0(rMrr2), mrr2Pay, after(mrr2Pay)],
+
+      ['Normal shifts — not OT', '', null, null, 'section'],
+      ['Afternoon premium — normal shifts', H.aftNormal + ' × ' + money0(rAft), pAftNormal, after(pAftNormal)],
+      ['Midnight premium — normal shifts', H.mnNormal + ' × ' + money0(rMn), pMnNormal, after(pMnNormal)],
+      ['Total normal-shift premiums', '', normalPremiums, after(normalPremiums), 'subtotal'],
+
+      ['Basic & fixed pay — not OT', '', null, null, 'section'],
+      ['Basic pay', '', basic, after(basic)],
+      ['Shift Allowance', '', fShift, after(fShift)],
+      ['ART lvl 2', '', fArt, after(fArt)],
+      ['Diploma', '', fDip, after(fDip)],
+      ['Job Enrichment', '', fJob, after(fJob)],
+      ['Beverage Allowance', '', fBev, after(fBev)],
+      ['Monthly Fixed Bonus', '', fBonus, after(fBonus)],
+      ['Ad-hoc Bonus', '', fAdhoc, after(fAdhoc)],
+      ['Total fixed pay & allowances', '', fixedTotal, after(fixedTotal), 'subtotal'],
+
+      ['Total & deductions', '', null, null, 'section'],
+      ['Total salary (gross)', '', totalSalary, totalSalary, 'total'],
+      ['Less: CPF (20%)', '', 0, -cpf],
+      ['Less: CDAC', '', -cdac, -cdac],
+      ['Less: Union', '', -union, -union],
+      ['Add: Transport (no CPF)', H.trans + ' × ' + money0(rTrans), pTrans, pTrans],
+      ['Net salary', '', netBeforeCpf, net, 'grand']
+    ];
+    var tb = document.getElementById('breakdownBody');
+    tb.innerHTML = '';
+    lines.forEach(function(L){
+      var tr = document.createElement('tr');
+      var type = L[4] || '';
+      if(type === 'section'){
+        tr.className = 'section';
+        var tdS = document.createElement('td'); tdS.colSpan = 4; tdS.textContent = L[0];
+        tr.appendChild(tdS); tb.appendChild(tr); return;
+      }
+      if(type) tr.className = type === 'grand' ? 'grand' : type;
+      var td1=document.createElement('td'); td1.textContent=L[0];
+      var td2=document.createElement('td'); td2.className='num muted count-col'; td2.textContent=L[1];
+      var td3=document.createElement('td'); td3.className='num'; td3.textContent=(L[2]===null?'':money(L[2]));
+      var td4=document.createElement('td'); td4.className='num after-col'; td4.textContent=(L[3]===null?'':money(L[3]));
+      // Column maths: each column sums down to the Net in that column.
+      // CPF is $0 in the Before column and -$cpf in the After column;
+      // CDAC / Union / Transport are the same in both columns.
+      if(L[0] === 'Less: CPF (20%)'){ td3.textContent = '—'; td3.classList.add('muted'); }
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+      tb.appendChild(tr);
+    });
+
+    document.getElementById('netOut').textContent = money(net);
+    document.getElementById('grossOut').textContent = money(totalSalary);
+    document.getElementById('otOut').textContent = money(totalOT);
+
+    lastCalc = {basic:basic, hourly:hourly, totalOT:totalOT, totalOTAfter:totalOTAfter, totalSalary:totalSalary, totalSalaryAfter:totalSalaryAfter, net:net, netBeforeCpf:netBeforeCpf, trans:pTrans, cpf:cpf, cdac:cdac, union:union, mrr2Pay:mrr2Pay, normalPremiums:normalPremiums, fixedTotal:fixedTotal,
+      otLines:[['1.1x OT',p11],['1.5x OT',p15],['2x OT',p20],['2.2x OT',p22],['Afternoon premium — OT only',pAftOT],['Midnight premium — OT only',pMnOT],['Meal',pMeal]]};
+  }
+
+  document.addEventListener('input', function(e){ if(e.target.tagName === 'INPUT') calc(); });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button[data-step]') : null;
+    if(!b) return;
+    var inp = document.getElementById('c-' + b.getAttribute('data-for'));
+    var v = (parseInt(inp.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10);
+    inp.value = Math.max(0, v);
+    calc();
+  });
+
+  var toast = document.getElementById('toast'), toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    if(!lastCalc) calc();
+    var c = lastCalc;
+    var otDetail = c.otLines.map(function(L){ return '  ' + L[0] + ': ' + money(L[1]) + ' before CPF / ' + money(L[1]*0.8) + ' after CPF'; }).join('\n');
+    var text = 'OT Summary\n' +
+      'Basic: ' + money(c.basic) + ' (hourly ' + '$' + c.hourly.toFixed(2) + ') — ' + money(c.basic) + ' before CPF / ' + money(c.basic*0.8) + ' after CPF\n' +
+      'OT pay breakdown:\n' + otDetail + '\n' +
+      'Total OT (OT only, excl. normal shifts & fixed pay): ' + money(c.totalOT) + ' before CPF / ' + money(c.totalOTAfter) + ' after CPF\n' +
+      'Normal-shift premiums (not OT): ' + money(c.normalPremiums) + ' before CPF / ' + money(c.normalPremiums*0.8) + ' after CPF\n' +
+      'Fixed pay & allowances (not OT): ' + money(c.fixedTotal) + ' before CPF / ' + money(c.fixedTotal*0.8) + ' after CPF\n' +
+      'MRR2 allowance (MRR2 Afternoon / Rest day / MRR2/3 only; R2/3 $0): ' + money(c.mrr2Pay) + ' before CPF / ' + money(c.mrr2Pay*0.8) + ' after CPF\n' +
+      'Transport (no CPF): ' + money(c.trans) + ' before CPF / ' + money(c.trans) + ' after CPF\n' +
+      'Total salary: ' + money(c.totalSalary) + ' before CPF / ' + money(c.totalSalaryAfter) + ' after CPF\n' +
+      'Less CDAC ' + money(c.cdac) + ' · Union ' + money(c.union) + ' · CPF ' + money(c.cpf) + '\n' +
+      'NET SALARY: ' + money(c.net) + ' (before CPF: ' + money(c.netBeforeCpf) + ')';
+    function done(){ showToast('Summary copied — paste it anywhere'); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(err){ showToast('Copy not allowed here — check the Breakdown above'); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    ROWS.forEach(function(r){ document.getElementById('c-' + r.id).value = 0; });
+    document.getElementById('courseHours').value = 0;
+    calc(); showToast('All counts cleared');
+  });
+
+  calc();
+})();
+</script>
+</body>
+</html>
